@@ -4,7 +4,7 @@ As of 12 December 2026.
 
 **Recommendation:** keep the product idea, the React screens and Cloudflare as the host. Build the working prototype as one small app on Cloudflare Workers, with a SQLite database (D1), file storage (R2) and an open-source login library (Better Auth). Its backend runs on a new, small edge version of the hub, kept in hub-framework beside the Go server version, which takes over parts of the backend once more people work on it. The app runs on Cloudflare's free tier, deploys from GitHub, and can be driven from a phone.
 
-The hub was designed so many volunteers could each write a piece of the backend in their own language. The original maintainer's last commit was 17 October 2024, so today there is one maintainer. So today the Go server would be a framework that one person maintains on top of the product itself, and it saves no data yet.
+The hub was designed so many volunteers could each write a piece of the backend in their own language. The original maintainer's last commit was 17 October 2024, so today there is one maintainer. For now the Go server would be a framework that one person maintains on top of the product itself, and it saves no data yet.
 
 ## What exists today
 
