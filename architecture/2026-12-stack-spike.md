@@ -128,11 +128,23 @@ Server:    Screen -> /api/resource -> hub adapter -> Go server (steps in any lan
                                                      `-> remote HTTP target -> /internal/resource -> D1
 ```
 
+## Security reviews
+
+Security gets several checks, spread across the build, so no single review has to catch everything. Each one has a named owner and a written result in qg-docs.
+
+1. **Dependency pass on hub-framework, now.** GitHub reported 46 open Dependabot alerts on its main branch (9 critical, 9 high, 27 moderate, 1 low). Run `govulncheck ./...`, which narrows the list to problems in code the hub actually calls, fix or upgrade those first, and add govulncheck to CI so new ones fail the build.
+2. **Threat model before the write path (plan step 5).** One short session on the four questions: what are we building, what can go wrong, what will we do about it, and did we do a good enough job. Walk the sign-in, submit, approve and upload flows through STRIDE (spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege). Each threat becomes a ticket or a test.
+3. **Every pull request.** Dependabot for npm and Go, `npm audit` and govulncheck in CI, a code scanner (Semgrep Community Edition or its open fork Opengrep), and the review bots already on the repos. Any change that touches sign-in, permissions, uploads, secrets or the private `/internal` route also needs a second reviewer who did not write it.
+4. **Checklist review before testers and before launch.** Use OWASP ASVS 5.0 (May 2025): Level 1 across the app, Level 2 for sign-in, sessions, access control and stored member data. Once before staging opens to testers (plan step 7) and again before the public launch.
+5. **Before any aggregate moves to the Go server.** Review the `/internal` secret check, how the secret is rotated, the Go server's sign-in and permissions ([GKT-1937](https://linear.app/gkt/issue/GKT-1937) hub-framework: write an ADR for identity and authorization before it serves user data), and repeat the threat model for the new path.
+6. **Monthly.** Clear new alerts, rotate the Doppler secrets that have a rotation date, and check who has access to Cloudflare, GitHub and Doppler.
+
 ## Decisions for Mark
 
 - Go with the Cloudflare Workers path, or prefer Rails 8 (second choice) or PocketBase?
 - Staging host name: qg.staging.grandkru.com unless he picks another.
 - Are the three signals for moving an aggregate to the Go server the right ones?
+- Who is the second reviewer for security changes while the team is one person?
 
 ## Related tickets
 
@@ -172,4 +184,8 @@ All pages opened 11 to 12 December 2026.
 - [Query D1](https://developers.cloudflare.com/d1/best-practices/query-d1/), Cloudflare docs
 - [workers.dev route](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) and [Preview URLs opt-in](https://developers.cloudflare.com/changelog/2025-09-17-update-preview-url-setting), Cloudflare
 - [Monolith vs microservices](https://encore.dev/articles/monolith-vs-microservices), Encore, Oct 2026
+- [OWASP ASVS](https://github.com/OWASP/ASVS), version 5.0.0, May 2025
+- [Threat Modeling Cheat Sheet (STRIDE)](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html), OWASP
+- [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck), Go team
+- [Opengrep launches as a free fork after Semgrep licence change](https://thenewstack.io/opengrep-launches-as-free-fork-after-semgrep-license-shift/), The New Stack, 20 Feb 2025
 - November review: [QueerGlobal architecture evaluation](https://linear.app/gkt/document/queerglobal-architecture-evaluation-p4-draft-2026-11-19-f5f4c331a5c2), Linear
