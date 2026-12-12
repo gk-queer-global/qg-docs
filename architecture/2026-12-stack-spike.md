@@ -2,9 +2,9 @@
 
 As of 12 December 2026.
 
-**Recommendation:** keep the product idea, the React screens and Cloudflare as the host, and set the custom Go "hub" framework aside for now. Build the working prototype as one small app on Cloudflare Workers, with a SQLite database (D1), file storage (R2) and an open-source login library (Better Auth). It runs on Cloudflare's free tier, deploys from GitHub, and can be driven from a phone. The app is built in the hub's shape, so the hub can come back once more people work on the backend.
+**Recommendation:** keep the product idea, the React screens and Cloudflare as the host. Build the working prototype as one small app on Cloudflare Workers, with a SQLite database (D1), file storage (R2) and an open-source login library (Better Auth). Its backend runs on a new, small edge version of the hub, kept in hub-framework beside the Go server version, which takes over parts of the backend once more people work on it. The app runs on Cloudflare's free tier, deploys from GitHub, and can be driven from a phone.
 
-The hub was designed so many volunteers could each write a piece of the backend in their own language. The original maintainer's last commit was 17 October 2024, so today there is one maintainer. For now the hub is a framework that one person would maintain on top of the product itself, and it saves no data yet.
+The hub was designed so many volunteers could each write a piece of the backend in their own language. The original maintainer's last commit was 17 October 2024, so today there is one maintainer. So today the Go server would be a framework that one person maintains on top of the product itself, and it saves no data yet.
 
 ## What exists today
 
@@ -38,7 +38,7 @@ Today nothing talks to anything. Both websites are static and password-gated, th
 | --- | --- | --- | --- | --- |
 | Hosting | Cloudflare Pages for the sites, Railway for the hub | Upgrade | Cloudflare Workers with static assets for everything | Workers can do everything Pages does plus databases, queues, cron and containers. Static asset requests are free on both. Cloudflare publishes a Pages-to-Workers migration guide ([Cloudflare](https://developers.cloudflare.com/workers/static-assets/migrate-from-pages/)). Railway is no longer needed. |
 | Web app | Create React App, React 17, React Router 5 | Upgrade | React 19 with React Router 8 in "framework mode" (the router also runs server code for each page), built with Vite | The React team names React Router as a recommended path off Create React App. Cloudflare's own scaffold targets React Router 8 on Workers, with the database reachable from page code ([Cloudflare](https://developers.cloudflare.com/workers/frameworks/framework-guides/react-router)). Existing components and pages carry over. Supersedes [GKT-1314](https://linear.app/gkt/issue/GKT-1314). |
-| Backend | hub-framework (Go) plus a Python side service | Replace for now | The app's own server code inside the React Router app, split into domain modules (Resource, Profile, Event, Artwork) built in the hub's shape | One codebase, one deploy, one language. Uses the hub's schemas, steps and routes, so the hub can take over a module later. |
+| Backend | hub-framework (Go) plus a Python side service | Split | The edge version of the hub (TypeScript, new, in `hub-framework/edge`) running inside the React Router app, with Resource, Profile, Event and Artwork as hub aggregates | One deploy and one language while one person builds it. The Go server version stays in the same repo and takes over an aggregate when more people join ([section below](#one-hub-framework-two-versions)). |
 | Database | Badger on the container's disk (nothing written today) | Replace | Cloudflare D1, a managed SQLite database | Free tier: 5 million rows read and 100,000 rows written per day, 5 GB stored ([Cloudflare](https://developers.cloudflare.com/d1/platform/pricing/)). Since 1 September 2026 queries over the daily free limit fail until midnight UTC rather than bill ([Cloudflare](https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/)). Settles [GKT-1935](https://linear.app/gkt/issue/GKT-1935). |
 | Search | A planned search microservice | Replace | SQLite full-text search (FTS5) inside D1 | D1 supports the FTS5 module ([Cloudflare](https://developers.cloudflare.com/d1/reference/sql-statements)). No separate search service to run. |
 | File uploads (artwork) | Planned artwork microservice | Replace | Cloudflare R2 object storage | Same account and bindings as the app. The artwork OpenAPI spec is kept as the field list. |
@@ -54,7 +54,8 @@ Today nothing talks to anything. Both websites are static and password-gated, th
 
 - **Rails 8 monolith.** Strong fit for Mark's skills: first-party SQLite support, and Solid Queue, Solid Cache and Solid Cable by default, so no Redis; Kamal 2 deploys it ([Honeybadger](https://honeybadger.io/blog/rails-8)). It needs an always-on server, though: Railway's free plan sleeps idle apps and caps a service at 0.5 GB RAM ([Railway](https://docs.railway.com/pricing/plans)), and Cloudflare Containers need the $5 Workers Paid plan ([Cloudflare](https://developers.cloudflare.com/containers/pricing/)). It also means rewriting the React screens or running two stacks. Good second choice if server-side Ruby matters more than free hosting.
 - **PocketBase.** A single Go program with SQLite, logins, file storage, live updates and an admin screen, MIT licensed ([pkg.go.dev](https://pkg.go.dev/github.com/pocketbase/pocketbase@v0.40.3)). Closest to the hub in spirit and very quick to stand up. Not picked because it is still pre-1.0 with no promise of backward compatibility, and it needs a server with a disk volume.
-- **Keep and finish the hub.** It builds and its tests pass, so this is possible. It would need storage, login, permissions, a Go upgrade and a module path change ([GKT-1939](https://linear.app/gkt/issue/GKT-1939)) before it does anything a user sees. That is more work than the whole prototype today; the section on bringing the hub back says when it pays off.
+- **Keep and finish the hub.** It builds and its tests pass, so this is possible. It would need storage, login, permissions, a Go upgrade and a module path change ([GKT-1939](https://linear.app/gkt/issue/GKT-1939)) before it does anything a user sees. That is more work than the whole prototype today; the section on the two versions says when it pays off.
+- **All Go.** Laravel Go, a full-stack Go framework from the Laravel team, released its first beta (v0.1.0) on 2 December 2026: MIT licensed, Go 1.27 or later, React screens through Inertia, Postgres, MySQL or SQLite. Before 1.0 its APIs and settings may break, and there is no date for a stable release ([Laravel Magazine](https://laravelmagazine.com/laravel-go-beta-full-stack-framework)). Go inside a Worker is still marked experimental, with D1 support in alpha ([workers-go](https://pkg.go.dev/github.com/syumai/workers-go)). So an all-Go stack today means an always-on server, like Rails, plus betting the prototype on a ten-day-old beta. Worth another look when Laravel Go reaches 1.0; the Go server version of the hub is the Go path in the meantime.
 - **Federated social protocols (ActivityPub, AT Protocol).** Worth a later spike if QueerGlobal wants members to follow each other across networks. Not needed for a resource directory prototype.
 
 ## Target shape
@@ -68,7 +69,8 @@ Cloudflare Access  (staging only: Mark and testers sign in with GitHub)
    v
 One Cloudflare Worker: QueerGlobal app (React 19 + React Router 8)
    |-- pages: home, resources, resource detail, submit, profile, admin queue
-   |-- domain modules: Resource, Profile, Event, Artwork (classes behind interfaces)
+   |-- hub edge version (from hub-framework/edge): /api/<aggregate> routes, steps, D1 adapter
+   |-- aggregates: Resource, Profile, Event, Artwork (JSON Schema + YAML in the hub's format)
    |-- Better Auth (member sign-in) -----------> D1 (users, sessions)
    |-- data access ----------------------------> D1 (resources, profiles, events; FTS5 search)
    |-- uploads --------------------------------> R2 (artwork, images)
@@ -82,54 +84,55 @@ queerglobal.com (static marketing pages) stays as is until it is folded into the
 Done when: on qg.staging.grandkru.com, a tester signs in, submits a resource, an admin approves it, and it shows up in search. The host name follows the `<app>.staging.grandkru.com` standard; "qg" is a placeholder Mark can change.
 
 1. **Upgrade the web app in place.** In qg-frontend-v2, move to Vite, React 19 and React Router 8 framework mode on Workers, using Cloudflare's React Router scaffold. Port the existing Home and About screens. Keeps the repo's history and open pull requests.
-2. **Model the core data.** Write the Resource module first, as a JSON Schema file in the hub's format plus its steps and store (title, kind such as medical, financial, business or event, location, link, description, status of pending or approved, submitter). D1 migration plus seed data. Add an FTS5 search table.
+2. **Build the edge version and model the core data.** In hub-framework/edge, write the small runtime: load the aggregate files, run the steps, store through a D1 adapter, serve `/api/<aggregate>`, with the recipe example and the conformance suite passing. Then write the Resource aggregate in the app, as a JSON Schema file in the hub's format plus its steps (title, kind such as medical, financial, business or event, location, link, description, status of pending or approved, submitter). D1 migration plus seed data. Add an FTS5 search table.
 3. **Build the read path.** Resource list, detail page and search, rendered on the server.
 4. **Add member sign-in.** Better Auth with email links and GitHub or Google sign-in, stored in D1.
 5. **Build the write path.** Submit form for signed-in members; an admin queue to approve or reject.
 6. **Add uploads.** Artwork and resource images into R2, using the fields from the qg-artwork-api spec.
 7. **Put staging behind Cloudflare Access** and deploy from GitHub Actions on every merge to main.
 8. **Tests at every level.** Unit tests for the domain modules, integration tests against a local D1 with Cloudflare's Vitest pool, and end-to-end tests with Playwright (already in the repo), plus written manual test steps.
-9. **Tidy the old pieces.** Stop the Railway project, mark hub-framework dormant (README note, Dependabot, monthly CI), archive qg-config-go and the three placeholder repos, and update qg-docs.
+9. **Tidy the old pieces.** Stop the Railway project until the Go server version is needed, archive qg-config-go and the three placeholder repos, and update qg-docs.
 
-## Bringing the hub back when more people join
+## One hub framework, two versions
 
-The hub's real strength is that each contributor can write a workflow step in their own language. That pays off once several people work on the backend, so the prototype is built in the hub's shape: the hub can take over one aggregate at a time later, with no rewrite of the app.
+The hub's real strength is that each contributor can write a workflow step in their own language. That pays off once several people work on the backend. So hub-framework holds two versions that run the same aggregates: a small edge version for Workers, which the prototype uses, and the existing Go server version, which takes over one aggregate at a time when more people join, with no rewrite of the app. The repo's own guide, [When to upgrade](https://github.com/gk-queer-global/hub-framework/blob/claude/project-thread-varrr5/docs/when-to-upgrade.md), covers the same ground for contributors.
 
-**Built in from the first commit**
+**Shared by both versions**
 
-- **Same data model.** Each module is an aggregate (a main record with everything nested inside it, such as a Resource) described by a JSON Schema file in the hub's own format, draft 2020-12, as in `example/recipe-app/schemas`. The Worker checks requests against those files with @cfworker/json-schema, a validator made for Workers, which cannot run the generated code the usual validator (Ajv) relies on ([README](https://cdn.jsdelivr.net/npm/@cfworker/json-schema@4.1.1/README.md)).
-- **Same pipeline.** Each aggregate has ordered inbound steps, a store and ordered outbound steps, matching the hub's `inbound`, `target` and `outbound`. In TypeScript these are `WorkflowStep` and `AggregateRepository` interfaces. This is "ports and adapters", Alistair Cockburn's pattern: the core talks to the outside only through interfaces, and adapters plug in behind them ([Wikipedia](https://en.wikipedia.org/wiki/Hexagonal_architecture_(software))).
-- **Same routes.** The app's API is `/api/<aggregate>` with GET, POST, PUT and DELETE, the methods the hub's handlers take, so an aggregate can move to the hub without touching the screens.
-- **A private door into the store, opened only when the hub returns.** An `/internal/<aggregate>` route lets another service save into D1. It ships at step 3 below, not before, and it fails closed: the Worker checks a shared secret from a binding (`INTERNAL_WRITE_SECRET`, set from Doppler) on every request, on every hostname, with a constant-time comparison, and returns 401 without it. Cloudflare Access on staging (plan step 7) is an extra gate for browsers, not the lock on writes. The `workers.dev` address and preview URLs stay off (`workers_dev = false`, `preview_urls = false`), so the Worker answers only on its own domains ([workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/), [preview URLs](https://developers.cloudflare.com/changelog/2025-09-17-update-preview-url-setting)). The hub's existing remote HTTP target (`service/target/remotehttpservice`) then writes there with the secret, so all data stays in one database. D1's own REST API is meant for managing databases, not app traffic ([Cloudflare](https://developers.cloudflare.com/d1/best-practices/query-d1/)).
-- **The hub stays healthy.** hub-framework is marked dormant, not archived: its README links here, Dependabot keeps opening update pull requests, and its CI runs monthly on a schedule so any breakage shows.
+- **Same data model.** Each module is an aggregate (a main record with everything nested inside it, such as a Resource) described by a JSON Schema file in the hub's own format, draft 2020-12, as in `example/recipe-app/schemas`. The edge version checks requests against those files with @cfworker/json-schema, a validator made for Workers, which cannot run the generated code the usual validator (Ajv) relies on ([README](https://cdn.jsdelivr.net/npm/@cfworker/json-schema@4.1.1/README.md)).
+- **Same pipeline.** Each aggregate has ordered inbound steps, a store and ordered outbound steps, matching the hub's `inbound`, `target` and `outbound`. In the edge version these are `WorkflowStep` and `AggregateRepository` interfaces; in Go they are the existing task and target types. This is "ports and adapters", Alistair Cockburn's pattern: the core talks to the outside only through interfaces, and adapters plug in behind them ([Wikipedia](https://en.wikipedia.org/wiki/Hexagonal_architecture_(software))).
+- **Same routes.** Both serve `/api/<aggregate>` with GET, POST, PUT and DELETE, the methods the hub's handlers take, so an aggregate can move between versions without touching the screens.
+- **One conformance suite.** `conformance/` holds HTTP test cases written as data (a request plus the expected status and body), run against the recipe example on both versions in CI. If both pass, an aggregate behaves the same after it moves. This is Martin Fowler's contract test idea applied to two implementations of one contract ([Martin Fowler](https://martinfowler.com/bliki/ContractTest.html)).
+- **A private door into the store, opened only when an aggregate moves.** An `/internal/<aggregate>` route lets another service save into D1. It ships at step 3 of the move below, not before, and it fails closed: the Worker checks a shared secret from a binding (`INTERNAL_WRITE_SECRET`, set from Doppler) on every request, on every hostname, with a constant-time comparison, and returns 401 without it. Cloudflare Access on staging (plan step 7) is an extra gate for browsers, not the lock on writes. The `workers.dev` address and preview URLs stay off (`workers_dev = false`, `preview_urls = false`), so the Worker answers only on its own domains ([workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/), [preview URLs](https://developers.cloudflare.com/changelog/2025-09-17-update-preview-url-setting)). The Go server's remote HTTP target (`service/target/remotehttpservice`) then writes there with the secret, so all data stays in one database. D1's own REST API is meant for managing databases, not app traffic ([Cloudflare](https://developers.cloudflare.com/d1/best-practices/query-d1/)).
+- **One repository.** Each version gets its own CI job filtered by path, plus a conformance job; Dependabot watches both Go modules and npm; the edge package uses `edge-vX.Y.Z` release tags so Go never reads them as module versions. The Go server keeps its CI on every pull request. GitHub reported 46 open Dependabot alerts on its main branch on 12 December 2026 (9 critical), so it needs a dependency pass before it serves anyone.
 
-**When to bring it back (any one of these)**
+**When to move an aggregate to the Go server version (any one of these)**
 
 - Two or more people contribute to the backend regularly, and at least one wants to work in a language other than TypeScript.
 - A step needs something Workers cannot run, such as a Python library for image or text processing.
 - One aggregate needs to deploy or scale on its own schedule.
 
-**How it comes back**
+**How an aggregate moves**
 
 This follows the strangler fig pattern: new parts grow beside the old ones and take over piece by piece ([Martin Fowler](https://www.martinfowler.com/bliki/StranglerFigApplication.html)).
 
-1. Finish the hub's prerequisites: a current Go release, sign-in and permissions ([GKT-1937](https://linear.app/gkt/issue/GKT-1937)) and the module path ([GKT-1939](https://linear.app/gkt/issue/GKT-1939)). Teach the remote HTTP target to send the shared secret as a header; today it sends only `Content-Type` and an allowlist of the incoming request's headers. Storage ([GKT-1935](https://linear.app/gkt/issue/GKT-1935)) is settled by the remote HTTP target into D1.
+1. Get the Go server ready once: a current Go release, sign-in and permissions ([GKT-1937](https://linear.app/gkt/issue/GKT-1937)) and the module path ([GKT-1939](https://linear.app/gkt/issue/GKT-1939)). Teach the remote HTTP target to send the shared secret as a header; today it sends only `Content-Type` and an allowlist of the incoming request's headers. Storage ([GKT-1935](https://linear.app/gkt/issue/GKT-1935)) is settled by the remote HTTP target into D1.
 2. Deploy it at hub.staging.grandkru.com ([GKT-1462](https://linear.app/gkt/issue/GKT-1462)), on Railway or on Cloudflare Containers (needs the $5 a month Workers Paid plan).
-3. Pick one aggregate, open its `/internal/<aggregate>` route with the secret check above, and add a `HubRepository` adapter in the Worker that sends its requests to the hub. A setting per aggregate chooses the D1 adapter or the hub adapter, so going back is one setting change.
-4. Contributors write that aggregate's steps in their own language. The hub runs them and saves through the Worker's private door into D1.
+3. Pick one aggregate, open its `/internal/<aggregate>` route with the secret check above, and switch it to the `HubRepository` adapter, which sends its requests to the Go server. A setting per aggregate chooses the D1 adapter or the hub adapter, so going back is one setting change.
+4. Contributors write that aggregate's steps in their own language. The Go server runs them and saves through the Worker's private door into D1. Moving back is the same setting change; the data never left D1.
 5. Repeat for other aggregates only where it pays off.
 
 ```text
-Today:     Screen -> /api/resource -> Worker steps -> D1 adapter -----------------> D1
-Later:     Screen -> /api/resource -> Hub adapter -> hub (steps in any language)
-                                                       `-> remote HTTP target -> /internal/resource -> D1
+Edge:      Screen -> /api/resource -> edge steps -> D1 adapter -------------------> D1
+Server:    Screen -> /api/resource -> hub adapter -> Go server (steps in any language)
+                                                     `-> remote HTTP target -> /internal/resource -> D1
 ```
 
 ## Decisions for Mark
 
 - Go with the Cloudflare Workers path, or prefer Rails 8 (second choice) or PocketBase?
 - Staging host name: qg.staging.grandkru.com unless he picks another.
-- Are the three signals for bringing the hub back the right ones?
+- Are the three signals for moving an aggregate to the Go server the right ones?
 
 ## Related tickets
 
@@ -163,6 +166,9 @@ All pages opened 11 to 12 December 2026.
 - [Strangler Fig](https://www.martinfowler.com/bliki/StranglerFigApplication.html), Martin Fowler, 22 Aug 2024
 - [Hexagonal architecture (ports and adapters)](https://en.wikipedia.org/wiki/Hexagonal_architecture_(software)), Wikipedia
 - [@cfworker/json-schema README](https://cdn.jsdelivr.net/npm/@cfworker/json-schema@4.1.1/README.md)
+- [Contract Test](https://martinfowler.com/bliki/ContractTest.html), Martin Fowler, 12 Jan 2011
+- [Laravel Go beta](https://laravelmagazine.com/laravel-go-beta-full-stack-framework), Laravel Magazine, 4 Dec 2026
+- [workers-go](https://pkg.go.dev/github.com/syumai/workers-go), pkg.go.dev
 - [Query D1](https://developers.cloudflare.com/d1/best-practices/query-d1/), Cloudflare docs
 - [workers.dev route](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/) and [Preview URLs opt-in](https://developers.cloudflare.com/changelog/2025-09-17-update-preview-url-setting), Cloudflare
 - [Monolith vs microservices](https://encore.dev/articles/monolith-vs-microservices), Encore, Oct 2026
