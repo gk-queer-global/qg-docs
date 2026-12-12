@@ -134,7 +134,7 @@ Security gets several checks, spread across the build, so no single review has t
 
 1. **Dependency pass on hub-framework, now.** GitHub reported 46 open Dependabot alerts on its main branch (9 critical, 9 high, 27 moderate, 1 low). Run `govulncheck ./...`, which narrows the list to problems in code the hub actually calls, fix or upgrade those first, and add govulncheck to CI so new ones fail the build.
 2. **Threat model before the write path (plan step 5).** One short session on the four questions: what are we building, what can go wrong, what will we do about it, and did we do a good enough job. Walk the sign-in, submit, approve and upload flows through STRIDE (spoofing, tampering, repudiation, information disclosure, denial of service, elevation of privilege). Each threat becomes a ticket or a test.
-3. **Every pull request.** Dependabot for npm and Go, `npm audit` and govulncheck in CI, a code scanner (Semgrep Community Edition or its open fork Opengrep), and the review bots already on the repos. Any change that touches sign-in, permissions, uploads, secrets or the private `/internal` route also needs a second reviewer who did not write it.
+3. **Every pull request.** Dependabot for npm and Go, `npm audit` and govulncheck in CI, a code scanner (Semgrep Community Edition or its open fork Opengrep), and the review bots already on the repos. Any change that touches sign-in, permissions, uploads, secrets or the private `/internal` route also needs a second reviewer who did not write it: the hub's original author.
 4. **Checklist review before testers and before launch.** Use OWASP ASVS 5.0 (May 2025): Level 1 across the app, Level 2 for sign-in, sessions, access control and stored member data. Once before staging opens to testers (plan step 7) and again before the public launch.
 5. **Before any aggregate moves to the Go server.** Review the `/internal` secret check, how the secret is rotated, the Go server's sign-in and permissions ([GKT-1937](https://linear.app/gkt/issue/GKT-1937) hub-framework: write an ADR for identity and authorization before it serves user data), and repeat the threat model for the new path.
 6. **Monthly.** Clear new alerts, rotate the Doppler secrets that have a rotation date, and check who has access to Cloudflare, GitHub and Doppler.
@@ -144,7 +144,6 @@ Security gets several checks, spread across the build, so no single review has t
 - Go with the Cloudflare Workers path, or prefer Rails 8 (second choice) or PocketBase?
 - Staging host name: qg.staging.grandkru.com unless he picks another.
 - Are the three signals for moving an aggregate to the Go server the right ones?
-- Who is the second reviewer for security changes while the team is one person?
 
 ## Related tickets
 
