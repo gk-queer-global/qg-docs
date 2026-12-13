@@ -1,0 +1,49 @@
+# Checks that the stale-link script still rewrites a moved repository and
+# leaves everything else alone, against live GitHub (GKT-2198).
+name: stale-github-links-selftest
+
+on:
+  pull_request:
+    paths:
+      - "scripts/fix-stale-github-links.sh"
+      - "scripts/test-fix-stale-github-links.sh"
+      - "scripts/test-fix-stale-github-links-offline.sh"
+      - ".github/workflows/stale-github-links*.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FIXRED_VERSION: "1.1.3"
+
+jobs:
+  selftest:
+    name: Stale-link script self-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Offline unit test (stub fixred, no network)
+        run: scripts/test-fix-stale-github-links-offline.sh
+      - name: Restore fixred
+        id: fixred-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/fixred
+          key: fixred-${{ env.FIXRED_VERSION }}-system-libcurl-${{ runner.os }}
+      # fixred's bundled libcurl has no CA bundle, so it cannot verify TLS.
+      # With the system libcurl headers present it links the system libcurl.
+      - name: Install libcurl headers
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libcurl4-openssl-dev
+      - name: Install fixred
+        if: steps.fixred-cache.outputs.cache-hit != 'true'
+        run: cargo install fixred --version "$FIXRED_VERSION" --locked --root "$HOME/.local/fixred"
+      - name: Put fixred on PATH
+        run: echo "$HOME/.local/fixred/bin" >> "$GITHUB_PATH"
+      - name: Show fixred version
+        run: fixred --version
+      - name: Run the self-test
+        run: scripts/test-fix-stale-github-links.sh
