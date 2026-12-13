@@ -7,7 +7,11 @@
 #   scripts/fix-stale-github-links.sh           rewrite stale links in place
 #   scripts/fix-stale-github-links.sh --check   rewrite, then exit 1 if anything changed
 #
-# Needs fixred 1.1.3 on PATH: cargo install fixred --version 1.1.3 --locked
+# Needs fixred 1.1.3 on PATH, built against the system libcurl so it can verify
+# TLS (Debian or Ubuntu: apt-get install libcurl4-openssl-dev first), then:
+#   cargo install fixred --version 1.1.3 --locked
+# Exit codes: 0 links current (or fixed), 1 a link moved (--check), 2 usage or
+# missing fixred, 3 fixred could not verify TLS, so nothing was checked.
 # GKT-2198.
 set -euo pipefail
 
@@ -42,7 +46,16 @@ if [ "${#files[@]}" -eq 0 ]; then
 fi
 
 echo "Checking GitHub links in ${#files[@]} file(s)."
-fixred --verbose --extract "$EXTRACT" --ignore "$IGNORE" "${files[@]}"
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
+fixred --verbose --extract "$EXTRACT" --ignore "$IGNORE" "${files[@]}" 2>&1 | tee "$log"
+
+# fixred skips links it cannot fetch and still exits 0. A TLS failure means it
+# fetched nothing, so a pass would be false. Fail loudly instead.
+if grep -qE 'SSL (certificate problem|peer certificate)' "$log"; then
+  echo "::error::fixred could not verify TLS certificates, so no link was checked. Build fixred against the system libcurl (install libcurl4-openssl-dev, then reinstall fixred)."
+  exit 3
+fi
 
 if [ "$mode" = "--check" ]; then
   if ! git diff --exit-code -- "${files[@]}"; then

@@ -35,7 +35,11 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.local/fixred
-          key: fixred-${{ env.FIXRED_VERSION }}-${{ runner.os }}
+          key: fixred-${{ env.FIXRED_VERSION }}-system-libcurl-${{ runner.os }}
+      # fixred's bundled libcurl has no CA bundle, so it cannot verify TLS.
+      # With the system libcurl headers present it links the system libcurl.
+      - name: Install libcurl headers
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libcurl4-openssl-dev
       - name: Install fixred
         if: steps.fixred-cache.outputs.cache-hit != 'true'
         run: cargo install fixred --version "$FIXRED_VERSION" --locked --root "$HOME/.local/fixred"

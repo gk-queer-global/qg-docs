@@ -15,7 +15,7 @@ CI runs the `stale-github-links` workflow on every pull request, on pushes to `m
 
 To fix it locally:
 
-1. Install fixred once: `cargo install fixred --version 1.1.3 --locked`
+1. Install fixred once, built against your system libcurl so it can verify TLS. On Debian or Ubuntu: `sudo apt-get install libcurl4-openssl-dev`, then `cargo install fixred --version 1.1.3 --locked`. If the script exits 3 with "could not verify TLS", reinstall fixred this way.
 2. From the repository root, run `scripts/fix-stale-github-links.sh`. It rewrites moved GitHub links in tracked text files (Markdown, YAML, TOML, JSON, text and HTML) to their current address.
 3. Review the diff and commit it.
 

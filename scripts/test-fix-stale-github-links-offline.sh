@@ -17,6 +17,10 @@ mkdir -p "$work/bin"
 cat > "$work/bin/fixred" <<'STUB'
 #!/usr/bin/env bash
 printf '%s\n' "$@" > "$FIXRED_ARGS_LOG"
+if [ -n "${FIXRED_STUB_TLS_FAIL:-}" ]; then
+  echo '[WARN ] Could not resolve "https://github.com/x/y": [60] SSL peer certificate or SSH remote key was not OK (SSL certificate problem: unable to get local issuer certificate)' >&2
+  exit 0
+fi
 for arg in "$@"; do
   [ -f "$arg" ] && sed -i 's#github.com/old-owner/repo#github.com/new-owner/repo#g' "$arg"
 done
@@ -74,6 +78,12 @@ out="$(PATH="/usr/bin:/bin" "$script" --check 2>&1)"; missing=$?
 set -e
 if [ "$bogus" -eq 2 ]; then pass "unknown option exits 2"; else fail "unknown option exited $bogus"; fi
 if [ "$missing" -eq 2 ] && grep -q 'cargo install fixred' <<<"$out"; then pass "missing fixred exits 2 with an install hint"; else fail "missing fixred exited $missing"; fi
+
+# 7. A TLS failure inside fixred fails the check (exit 3), never a silent pass.
+set +e
+out="$(FIXRED_STUB_TLS_FAIL=1 PATH="$work/bin:$PATH" "$script" --check 2>&1)"; tls=$?
+set -e
+if [ "$tls" -eq 3 ] && grep -q 'could not verify TLS' <<<"$out"; then pass "a TLS failure exits 3 instead of passing"; else fail "TLS failure exited $tls"; fi
 
 echo "failures: $failures"
 [ "$failures" -eq 0 ]
