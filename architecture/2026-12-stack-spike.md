@@ -93,6 +93,8 @@ Done when: on qg.staging.grandkru.com, a tester signs in, submits a resource, an
 8. **Tests at every level.** Unit tests for the domain modules, integration tests against a local D1 with Cloudflare's Vitest pool, and end-to-end tests with Playwright (already in the repo), plus written manual test steps.
 9. **Tidy the old pieces.** Stop the Railway project until the Go server version is needed, archive qg-config-go and the three placeholder repos, and update qg-docs.
 
+Steps 2, 3, 5 and 8 now exist as prototype B, built in qg-application instead of in place in qg-frontend-v2 so it could be compared side by side with the existing stack. The measured comparison, AI coding-agent evals and decision matrix are in [the prototype comparison](2026-12-prototype-comparison.md).
+
 ## One hub framework, two versions
 
 The hub's real strength is that each contributor can write a workflow step in their own language. That pays off once several people work on the backend. So hub-framework holds two versions that run the same aggregates: a small edge version for Workers, which the prototype uses, and the existing Go server version, which takes over one aggregate at a time when more people join, with no rewrite of the app. The repo's own guide, [When to upgrade](https://github.com/gk-queer-global/hub-framework/blob/claude/project-thread-varrr5/docs/when-to-upgrade.md), covers the same ground for contributors.
